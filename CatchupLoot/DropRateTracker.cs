@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RoR2;
 
-namespace InstanceLootPlugin;
+namespace CatchupLoot;
 
 public static class DropRateTracker
 {

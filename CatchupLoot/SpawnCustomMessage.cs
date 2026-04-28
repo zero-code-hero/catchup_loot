@@ -1,23 +1,22 @@
 ﻿using R2API.Networking.Interfaces;
 using RoR2;
-using Unity;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace InstanceLootPlugin
+namespace CatchupLoot
 {
     public class SpawnCustomMessage : MessageBase, INetMessage
     {
         public override void Serialize(NetworkWriter writer)
         {
             writer.Write(this.position);
-            GeneratedNetworkCode._WritePickupIndex_None(writer, this.pickupIndex);
+            writer.Write(this.pickupIndex.value);
         }
 
         public override void Deserialize(NetworkReader reader)
         {
             this.position = reader.ReadVector3();
-            this.pickupIndex = GeneratedNetworkCode._ReadPickupIndex_None(reader);
+            this.pickupIndex = new PickupIndex(reader.ReadInt32());
         }
 
         public void OnReceived() => SpawnCustomController.CreatePickupItem(pickupIndex, position);
@@ -32,13 +31,13 @@ namespace InstanceLootPlugin
         public void Serialize(NetworkWriter writer)
         {
             writer.Write(this.position);
-            GeneratedNetworkCode._WritePickupIndex_None(writer, this.pickupIndex);
+            writer.Write(this.pickupIndex.value);
         }
 
         public void Deserialize(NetworkReader reader)
         {
             this.position = reader.ReadVector3();
-            this.pickupIndex = GeneratedNetworkCode._ReadPickupIndex_None(reader);
+            this.pickupIndex = new PickupIndex(reader.ReadInt32());
         }
 
         public void OnReceived() => SpawnCustomController.CreatePickupItem(pickupIndex, position);

@@ -1,7 +1,7 @@
 using System;
 using BepInEx.Configuration;
 
-namespace InstanceLootPlugin;
+namespace CatchupLoot;
 
 public class DropRateManager
 {

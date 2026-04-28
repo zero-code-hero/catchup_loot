@@ -17,7 +17,7 @@ using static RoR2.GenericPickupController;
 [assembly: OptIn]
 
 
-namespace InstanceLootPlugin
+namespace CatchupLoot
 {
     /// <summary>
     /// This plugin is used to provide instance based loot when you're running with "Artifact of Sacrifice" and "Artifact of Command" enabled.
@@ -44,13 +44,13 @@ namespace InstanceLootPlugin
     [BepInDependency("com.bepis.r2api")]
     [BepInDependency(LanguageAPI.PluginGUID)]
     [BepInPlugin(PluginGUID, PluginName, PluginVersion)]
-    public class InstanceLootPlugin : BaseUnityPlugin
+    public class CatchupLootPlugin : BaseUnityPlugin
     {
         // The Plugin GUID should be a unique ID for this plugin,
         // which is human readable (as it is used in places like the config).
         public const string PluginGUID = PluginAuthor + "." + PluginName;
-        public const string PluginAuthor = "programit";
-        public const string PluginName = "InstanceBasedLoot";
+        public const string PluginAuthor = "zerocodehero";
+        public const string PluginName = "CatchupLoot";
         public const string PluginVersion = "2.2.0";
         private static ConfigEntry<float> DropChanceMultiplier { get; set; }
         private static ConfigEntry<float> MinimumDropChance { get; set; }
@@ -140,13 +140,13 @@ namespace InstanceLootPlugin
                 BaseDropChance,
                 MinimumDropChance);
 
-            Log.Info("InstanceLootPlugin loaded");
+            Log.Info("CatchupLoot loaded");
         }
 
         private void Update()
         {
             // Pulls all items on map to you.
-            if (Input.GetKeyDown(InstanceLootPlugin.PullItemsHotKey.Value) && IsModHooked)
+            if (Input.GetKeyDown(CatchupLootPlugin.PullItemsHotKey.Value) && IsModHooked)
             {
                 try
                 {
@@ -338,6 +338,7 @@ namespace InstanceLootPlugin
                 .Send(R2API.Networking.NetworkDestination.Server);
 
             self.OnDisplayEnd(null, null, null);
+            UnityEngine.Object.Destroy(self.gameObject);
         }
 
         private void Interactor_AttemptInteraction(On.RoR2.Interactor.orig_AttemptInteraction orig, Interactor self, GameObject interactableObject)
@@ -357,7 +358,41 @@ namespace InstanceLootPlugin
         {
             DropRateTracker.RegisterItemDrop(self.createPickupInfo);
 
+            // Base drop for everyone
             NetworkServer.SendToAll(969, new SpawnCustomMessage() { position = self.createPickupInfo.position, pickupIndex = self.createPickupInfo.pickupIndex });
+
+            // Per-player catchup drops -- only on server, only for alive players
+            if (!NetworkServer.active) return;
+
+            var users = NetworkUser.readOnlyInstancesList;
+            if (users == null) return;
+            foreach (var user in users)
+            {
+                if (user == null || user.connectionToClient == null || !user.connectionToClient.isReady) continue;
+                if (user.master == null || !user.master.hasBody) continue; // dead / not spawned
+
+                var catchupTier = PlayerCatchupManager.GetCatchupTier(user);
+                if (!catchupTier.HasValue) continue;
+
+                int deficit = PlayerCatchupManager.GetDeficit(user, catchupTier.Value);
+                float chance = PlayerCatchupManager.GetCatchupChance(deficit, catchupTier.Value);
+
+                if (UnityEngine.Random.value < chance)
+                {
+                    var catchupPickup = PlayerCatchupManager.GetRandomPickupForTier(catchupTier.Value);
+                    if (catchupPickup.isValid)
+                    {
+                        Vector3 offset = new Vector3(UnityEngine.Random.Range(-1.5f, 1.5f), 0f, UnityEngine.Random.Range(-1.5f, 1.5f));
+                        var msg = new SpawnCustomMessage
+                        {
+                            position = self.createPickupInfo.position + offset,
+                            pickupIndex = catchupPickup
+                        };
+                        user.connectionToClient.Send(969, msg);
+                        Log.Info($"Catchup drop for {user.userName}: tier={catchupTier.Value} deficit={deficit} chance={chance:P} pickup={catchupPickup.value}");
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -430,7 +465,7 @@ namespace InstanceLootPlugin
 
                 if (Enum.TryParse(key, true, out KeyCode keyCode))
                 {
-                    InstanceLootPlugin.PullItemsHotKey.Value = keyCode;
+                    CatchupLootPlugin.PullItemsHotKey.Value = keyCode;
                 }
                 else
                 {

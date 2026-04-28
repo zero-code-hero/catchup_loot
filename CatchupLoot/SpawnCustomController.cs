@@ -1,12 +1,12 @@
-﻿using RoR2;
+using RoR2;
 using RoR2.Artifacts;
 using RoR2.Networking;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace InstanceLootPlugin
+namespace CatchupLoot
 {
-    
+
     public class SpawnCustomController : NetworkBehaviour
     {
         /// <summary>
@@ -31,22 +31,24 @@ namespace InstanceLootPlugin
                 rotation = Quaternion.identity,
                 pickupIndex = pickupIndex
             };
-      
+
+            UniquePickup pickupState = new UniquePickup(pickupIndex);
+
             GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(CommandArtifactManager.commandCubePrefab, position, pickupInfo.rotation);
             var pickupIndexNetworker = gameObject.GetComponent<PickupIndexNetworker>();
             var picker = gameObject.GetComponent<PickupPickerController>();
 
-            picker.SetOptionsInternal(PickupPickerController.GetOptionsFromPickupIndex(pickupInfo.pickupIndex));
+            picker.SetOptionsInternal(PickupPickerController.GetOptionsFromPickupState(pickupState));
 
             if (!NetworkServer.active)
             {
                 picker.SetDirtyBit(PickupPickerController.optionsDirtyBit);
             }
 
-            pickupIndexNetworker.NetworkpickupIndex = pickupInfo.pickupIndex;
+            pickupIndexNetworker.NetworkpickupState = pickupState;
             if (pickupIndexNetworker.pickupDisplay)
             {
-                pickupIndexNetworker.pickupDisplay.SetPickupIndex(pickupInfo.pickupIndex, false);
+                pickupIndexNetworker.pickupDisplay.SetPickup(ref pickupState, false);
             }
         }
 
@@ -69,20 +71,20 @@ namespace InstanceLootPlugin
                 pickupIndex = pickupIndex,
             };
 
+            UniquePickup pickupState = new UniquePickup(pickupIndex);
+
             GameObject gameObject = UnityEngine.Object.Instantiate<GameObject>(pickupInfo.prefabOverride ?? GenericPickupController.pickupPrefab, position, pickupInfo.rotation);
             GenericPickupController component = gameObject.GetComponent<GenericPickupController>();
             if (component)
             {
                 GenericPickupController genericPickupController = component;
-                GenericPickupController.CreatePickupInfo createPickupInfo2 = pickupInfo;
-                genericPickupController.NetworkpickupIndex = createPickupInfo2.pickupIndex;
+                genericPickupController.Network_pickupState = pickupState;
             }
             PickupIndexNetworker component2 = gameObject.GetComponent<PickupIndexNetworker>();
             if (component2)
             {
                 PickupIndexNetworker pickupIndexNetworker = component2;
-                GenericPickupController.CreatePickupInfo createPickupInfo2 = pickupInfo;
-                pickupIndexNetworker.NetworkpickupIndex = createPickupInfo2.pickupIndex;
+                pickupIndexNetworker.NetworkpickupState = pickupState;
             }
             PickupPickerController component3 = gameObject.GetComponent<PickupPickerController>();
             if (component3 && pickupInfo.pickerOptions != null)

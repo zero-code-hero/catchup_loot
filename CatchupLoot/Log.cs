@@ -1,6 +1,6 @@
 ﻿using BepInEx.Logging;
 
-namespace InstanceLootPlugin
+namespace CatchupLoot
 {
     internal static class Log
     {

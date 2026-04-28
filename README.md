@@ -1,75 +1,69 @@
-# InstanceLootPlugin
+# CatchupLoot
 
-This plugin is used to provide instance based loot when you're running with "Artifact of Sacrifice" and "Artifact of Command" enabled.
+A Risk of Rain 2 mod that gives each player their own private command cubes when running with **Artifact of Sacrifice** and **Artifact of Command**.
 
-## Features
+## What It Does
 
-- Ensures drop rates are appropriate for the number of players, since all drops are shared now.
-- Adds bad luck protection to prevent long stretches without item drops from kills.
-- Adds a shortcut `F3` to pull all unpicked items to you.
-- Adds a console command `drop_rate <value>` to set a custom drop rate for items (0-100).
-- Adds a console command `drop_rate_report` to view drop rate statistics for your run in the debugging window.
-- Adds a console command `instance_loot_hotkey` that can be used to change the default hotkey
+- **Instance loot**: When an enemy dies, every player sees their own local Command Cube. No one can steal your drop.
+- **Pull items**: Press **F3** (configurable) to pull all your unpicked cubes to your position.
+- **Per-player catchup**: If a player dies or falls behind on items, the mod gives them a higher chance of bonus drops for their missing tiers — so a player who missed a whole stage isn't permanently screwed.
 
-## Changelog
-### 2.2.0
+## Why Catchup?
 
-- Add configurable hotkey management for pulling items to you through a new console command `instance_loot_hotkey`
-- Update packages
+In vanilla multiplayer with Command + Sacrifice, there is only one global drop. If someone dies or is slow, they miss out. Boss items in particular are devastating losses. This mod:
 
-### 2.1.0
+1. Gives **everyone their own copy** of droplet drops
+2. Tracks each player's inventory **per tier** (white/green/red/boss)
+3. Compares everyone to the **leading player**
+4. Gives behind players a **bonus roll** for exactly the tier they're missing
 
-- Fix compatibility after Devotion update
+The more you're behind, the higher the chance. But it's never guaranteed — just a nudge.
 
-### 2.0.1
+## Tiers & Weights
 
-- Fix compatibility with CommandQueue mod
+| Tier | Weight | Example |
+|------|--------|---------|
+| White | 1× | Common items |
+| Green | 3× | Uncommon items |
+| Red | 10× | Legendary items |
+| Boss | 15× | Boss items |
 
-### 2.0.0
+Lunar and void items are ignored for catchup scoring.
 
-#### Fixes
+## Catchup Math
 
-- No longer despawns all item drops if Artifact of Command is disabled.
-- Mod will disable itself during Bulwark's Ambry to avoid a bug causing Artifacts to not be rewarded on successful clears.
-- [DropInMultiplayer] Focusing (alt-tab) the Application will fix loot being non-interactable if a player joins after a level has loaded. This issue will resolve automatically at the beginning of the next stage if no action is taken.
-- Resolve NRE log spam from F3 keybind when no items can be pulled.
+For each tier, the mod calculates how many items you're behind the current leader. The bonus roll chance is:
 
-#### Configuration Options
+```
+chance = deficit * 5%  (capped at 50%)
+```
 
-- Base drop rate
-- Disable player-based drop rates
-- Disable swarm drop rate modifier
-- Minimum drop rate
-- Drop rate mulitplier
+If the roll succeeds, a **separate** cube of that exact tier spawns for you at a slightly random offset.
 
-#### Dynamic Drop Rates
+## Console Commands
 
-There are a lot of details here, so it can be hard to understand how the game actually _feels_ with these changes.
+| Command | Description |
+|---------|-------------|
+| `drop_rate <value>` | Set base drop chance (0–100). Overrides dynamic scaling. |
+| `drop_rate_report` | Print a summary of drop stats for the current run. |
+| `instance_loot_hotkey <KeyCode>` | Change the pull-items keybind (default F3). |
 
-Here is what we aimed for:
+## Requirements
 
-- Roughly 1 item per minute (this inevitably speeds up later in the game).
-- More consistent experiences with varying group sizes. (Roughly the same item rate as solo play.)
-- More consistent experiences with and without Artifact of Swarms.
+- BepInEx 5.x
+- R2API (Items, Language, Networking, CommandHelper modules)
+- Risk of Rain 2 (Seekers of the Storm compatible)
 
-**Balance Changes**
+## Installation
 
-1. Compensate drop rate for Artifact of Swarms (the game doubles spawns, but reduces drop rates by as little as 15%).
-2. Ensures drop rates are appropriate for the number of players, since all drops are shared now.
-3. Account for additional factors used by the game when calculating drop rates.
-   - Artifact of Swarms lowers drop chances. (Lemurian w/ Swarms: 5%) vs (Lemurian w/o Swarms: 7.9%)
-   - Elites have higher drop rates than normal enemies. (Normal Lemurian: 7.9%) vs (Elite Lemurian: 19%)
-   - Some enemies have a higher base drop rate than others. (Normal Beetle: 5%) vs (Normal Scavenger: 43.2%)
-   - Some entities have a native drop rate of 0%. (Mending healing orbs, TheBackup drones, Void Infestors)
-4. Bad Luck Protection: A 4 player lobby will have a base drop rate of 1.25, so it is possible for drops to feel scarce. We prevent unlucky streaks by adding all drop chances to a pool, and increasing drop rates after it reaches 100%. Bad luck protection only kicks in if the survivor's item count is falling behind (fewer item drops than expected or low item drops per minute).
-   - Example: Survivors have killed 80 enemies with a drop rate of 1.25%, adding up to 100%.
-     - next enemy has a 1.25% drop rate, so the drop rate will be bumped to 2.5%. (cumulative chance = 101.25%)
-     - next enemy has a 3% drop rate, so the drop rate will be bumped to 7.25%. (cumulative chance = 104.25%)
-     - next enemy has a 1.25% drop rate, so the drop rate will be bumped to 6.75%. (cumulative chance = 105.5%)
-     - next enemy has a 5% drop rate, so the drop rate will be bumped to 10.5%. (cumulative chance = 110.5%)
-5. Do not scale teleporter loot drops by player count
+Drop `CatchupLoot.dll` into your `BepInEx/plugins/` folder (or install via r2modman).
 
-### Contributors
+**Important:** This mod must be installed on **all clients and the host**. The instance loot is implemented via custom network messages.
 
-- [tgrieger](https://github.com/tgrieger)
-- Grey
+## Credits
+
+Originally forked from [programit/RoR2InstanceLootPlugin](https://github.com/programit/RoR2InstanceLootPlugin).
+
+## License
+
+MIT
